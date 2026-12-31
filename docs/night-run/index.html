@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Night Run</title>
+<meta name="description" content="A short data engineering game. Eight real pipeline choices, and what each one does to the data.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--ground:#0d2f2c;--deep:#082320;--line:#2c5a54;--ink:#fff;--soft:#c3dcd6;--yel:#ffc629;--red:#ff6a4d;--ok:#7fe0a8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(22px,3vw,30px)}h2{font-size:clamp(24px,3.4vw,36px)}h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}
+.wrap{max-width:1180px;margin:auto;padding-inline:max(16px,3vw)}
+header{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;padding-block:14px}
+header p{margin:0;max-width:none;color:var(--soft)}
+#scene{display:block;width:100%;height:clamp(220px,36vh,370px)}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+#route{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));list-style:none;margin:0 auto;padding-block:10px}
+#route button{width:100%;background:none;border:0;padding:4px 0;font-size:14px;color:var(--soft);display:grid;justify-items:center;gap:4px}
+#route i{width:18px;height:18px;border:3px solid var(--line);background:var(--ground);transform:rotate(45deg);position:relative}
+#route button:disabled{cursor:default;opacity:.65}
+#route .now{color:#fff;font-weight:700}#route .now i{border-color:var(--yel)}
+#route .safe i{background:var(--ok);border-color:var(--ok)}#route .cost i{background:var(--yel);border-color:var(--yel)}#route .bad i{background:var(--red);border-color:var(--red)}
+main{padding-block:18px 56px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 48px;align-items:start}
+.brief{font-size:17px}.where{color:var(--soft);margin-bottom:8px}
+#opts{display:grid;gap:10px}
+#opts button{text-align:left;background:var(--deep);border:2px solid var(--line);border-radius:6px;padding:13px 16px}
+#opts button:hover{border-color:var(--yel)}
+#opts [aria-pressed=true]{border-color:#fff;background:#164842}
+#opts small{display:block;font-size:14px;font-weight:700;margin-top:3px}
+.t-safe{color:var(--ok)}.t-cost{color:var(--yel)}.t-bad{color:var(--red)}
+#out{margin-top:28px;border-top:2px solid var(--line);padding-top:24px}
+#out h2{font-size:clamp(21px,2.6vw,28px);margin-bottom:12px}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:2px 12px;align-items:center;margin-bottom:9px}
+.bar b{font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.bar b::before{content:"";height:20px;width:calc(var(--w)*.62);min-width:3px;background:var(--c)}
+.src{font-size:14px;color:var(--soft)}
+pre{background:var(--deep);padding:14px 16px;margin:6px 0 10px;font:14px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:6px}
+code{font:14px ui-monospace,Consolas,monospace;overflow-wrap:anywhere;color:var(--soft)}
+.go{background:var(--yel);color:#1d1600;border:0;border-radius:6px;font-weight:700;padding:12px 24px}
+.go:hover{background:#ffd868}
+.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:8px}
+.plain{background:none;border:2px solid var(--line);border-radius:6px;padding:10px 18px}
+.end{list-style:none;margin:20px 0;padding:0}
+.end li{display:grid;grid-template-columns:7em minmax(0,1fr) auto;gap:4px 18px;padding:13px 0;border-top:1px solid var(--line);align-items:center}
+.end b{display:block}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}#route button{font-size:13px}.end li{grid-template-columns:minmax(0,1fr) auto}.end li>:nth-child(2){grid-column:1/-1;grid-row:2}}
+@media(max-width:699px){#scene{height:auto;aspect-ratio:620/340}}
+@media(max-width:560px){#route span{display:none}.bar{grid-template-columns:minmax(0,1fr)}}
+.lorry{animation:in .9s cubic-bezier(.2,.7,.3,1)}.crate{animation:drop .4s backwards}
+@keyframes in{from{transform:translateX(-760px)}}@keyframes drop{from{opacity:0;transform:translateY(-26px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<header class="wrap"><h1>Night Run</h1><p>You are the data engineer on shift. Get the load to the reader by 6 am. Eight stops, about five minutes.</p></header>
+<svg id="scene" viewBox="0 40 1200 340" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A lorry loaded with crates of data on a road at night"></svg>
+<ol id="route" class="wrap" aria-label="Stops"></ol>
+<main class="wrap" id="main"></main>
+<footer class="wrap" style="padding-bottom:40px"><p class="src" style="max-width:none">Every stop is a choice from one of Miriam Kiarie's data projects. Numbers come from running the code on real public data: WFP food prices and rainfall for Kenya, NCBI bacteria records for Kenya, and GPS jobs from Kampala trucks (openwashdata, CC BY 4.0). The faults at Land, Identify, Check and Stream were staged on purpose to see what breaks.</p></footer>
+<script>{
+const AMR='Antibiotic resistance tracker', FOOD='Kenya food price pipeline', TRUCK='Empty truck kilometres';
+// v: safe | cost | bad. load: how the crates look. bars: [label, value, share of longest bar, colour]
+const S=[
+{stop:'Land',time:'9 pm',proj:AMR,h:'A newer file arrives with two blank columns',
+ b:'It lists the same 8,920 bacteria samples as yesterday. The collection dates and the lab results are there as columns, but every cell is empty.',q:'What should the pipeline do?',
+ o:[{t:'Load it. The newest download is the most up to date.',v:'bad',load:'hollow',h:'It loaded without an error, and wiped the dates',
+     w:'The run reported "accepted". Every year and every lab result was gone, so no chart by year could be drawn. An early version of this project really did this in a stress test.',
+     bars:[['Samples with a year, before','8,399',100,'ok'],['After','0',0,'bad'],['Lab results, before','275',100,'ok'],['After','0',0,'bad']]},
+    {t:'Load it, but keep the old value wherever the new one is blank.',v:'cost',load:'mixed',h:'The dates survive, but so do old mistakes',
+     w:'Sometimes a source blanks a value on purpose because it was wrong. This rule would keep the wrong value for ever, and nobody would be told.'},
+    {t:'Set it aside with a reason and wait for a person to approve it.',v:'safe',load:'held',h:'The file waits, and yesterday\'s data stays whole',
+     w:'The pipeline compares the file with what it already holds. Losing more than 20% of a column\'s values means a person looks first.',
+     bars:[['Samples with a year, before','8,399',100,'ok'],['After','8,399',100,'ok']]}],
+ code:`emptied = warehouse.columns_that_empty(self.con, parsed, self.limits.max_row_drop)
+if emptied:
+    raise HoldFile(f"loading this file would erase data we already hold: ...")`,file:'src/amr/ingest_core.py',
+ cost:'Someone has to be there to approve it. A loss under 20% still gets through.',
+ flip:'If blanks were normal in this source, for example an optional comments column, holding the file would only create noise.'},
+
+{stop:'Identify',time:'10 pm',proj:AMR,h:'The same sample comes back with a new label',
+ b:'When a sample is processed again, its label goes from PDT0001.1 to PDT0001.2. It is still one germ from one patient.',q:'What makes a row unique?',
+ o:[{t:'The sample number without the version. Keep the highest version.',v:'safe',load:'ok',h:'One germ, one row',
+     w:'The new version replaces the old one completely, including its genes and lab results.',
+     bars:[['Real samples','8,920',50,'ok'],['Rows stored','8,920',50,'ok']]},
+    {t:'The full label, exactly as the source wrote it.',v:'bad',load:'double',h:'Every sample is now counted twice, and the chart looks the same',
+     w:'The headline stays at 85%, because both the top and the bottom of the fraction doubled. The number looks right and is backed by samples that do not exist. This happened in the stress test of the early version.',
+     bars:[['Real samples','8,920',50,'ok'],['Rows stored','17,840',100,'bad'],['Headline, before','1,026 of 1,210',50,'ok'],['Headline, after','2,052 of 2,420',100,'bad']]},
+    {t:'A fingerprint of the whole row, so any change is caught.',v:'bad',load:'double',h:'The label is part of the row, so every fingerprint changed',
+     w:'A fingerprint is good at saying "something changed". It cannot say "this is the same germ". You get two rows per sample again.'}],
+ code:`-- one isolate (its highest accession version).
+-- isolate_id is the accession without the version.
+CREATE TABLE IF NOT EXISTS dim_isolate (
+    isolate_id VARCHAR PRIMARY KEY, isolate_version INTEGER, ...`,file:'src/amr/warehouse.py',
+ cost:'The warehouse holds only the latest version. To see an older one you go back to the saved file.',
+ flip:'If the question were "how did this sample\'s record change over time?", the version would belong in the key.'},
+
+{stop:'Join',time:'11 pm',proj:FOOD,h:'One price a month, three rainfall readings',
+ b:'Food prices are monthly. Rainfall arrives every ten days. The reader wants each price next to its rain. There are 29,298 prices.',q:'How do you put them together?',
+ o:[{t:'Match them on county and month.',v:'bad',load:'triple',h:'Every price was copied three times',
+     w:'The average price did not move at all: $11.63 before and after. Anything that counts or adds up is now three times too big, and the one number people check looks fine.',
+     bars:[['Prices, real','29,298',33.4,'ok'],['Rows after the join','87,894',100,'bad']]},
+    {t:'Add the rain up to one row per county and month, then match.',v:'safe',load:'ok',h:'One price in, one price out',
+     w:'Both sides now mean "one county, one month". A check then compares the row count before and after, and stops the run if they differ.',
+     bars:[['Prices, real','29,298',33.4,'ok'],['Rows after the join','29,298',33.4,'ok']]},
+    {t:'Keep only the first rainfall reading of each month, then match.',v:'bad',load:'third',h:'The row count is right and the rain is wrong',
+     w:'You now have ten days of rain labelled as a month. Across all the data, about two thirds of the rain is thrown away.',
+     bars:[['Rain kept','32%',32,'bad'],['Rain dropped','68%',68,'cost']]}],
+ code:`("mart keeps one row per price",
+ "SELECT (SELECT COUNT(*) FROM mart_price_climate) - (SELECT COUNT(*) FROM fact_price)"),`,file:'src/agri/warehouse.py',
+ cost:'A monthly total hides what happened inside the month. A dry start followed by a flood looks normal.',
+ flip:'If prices were also reported every ten days, joining at ten days would be the better match.'},
+
+{stop:'Add up',time:'midnight',proj:FOOD,h:'Only ten days of November are in',
+ b:'It is early November 2026. One of the month\'s three rainfall readings has arrived. The reader is asking for November.',q:'What do you show?',
+ o:[{t:'The rain so far, compared with a normal November.',v:'bad',load:'red',h:'All 47 counties look like a drought',
+     w:'Ten days of rain set against thirty days of normal. Kisumu shows 36%, although its rain for those ten days was 98% of normal.',
+     bars:[['Counties shown as dry','47 of 47',100,'bad'],['Kisumu, as shown','36%',36,'bad'],['Kisumu, same ten days','98%',98,'ok']]},
+    {t:'The rain so far, times three.',v:'cost',load:'guess',h:'A guess, presented as a measurement',
+     w:'Tested on the last 25 Novembers: about one time in four or five, this puts a county on the wrong side of the "dry" line.',
+     bars:[['County Novembers tested','1,175',100,'ok'],['Wrong side of the line','265',22.6,'cost']]},
+    {t:'Nothing yet. Leave November blank until all three readings are in.',v:'safe',load:'wait',h:'A gap the reader can see',
+     w:'A blank says "we do not know yet". A partial total says "we know", and is wrong.'}],
+ code:`-- Incomplete months (fewer than 3 dekads) are NULL, never partial sums.
+CASE WHEN r0.rain_complete THEN r0.rain_pct_of_avg END AS rain_pct_m0,`,file:'sql/03_marts.sql',
+ cost:'The reader waits until the month is finished.',
+ flip:'If someone had to act this week, show the ten days against the same ten days in normal years, and label it that way.'},
+
+{stop:'Check',time:'1 am',proj:FOOD,h:'One check out of 24 has failed',
+ b:'The newest month of prices is in the file twice, and the second copy is in cents instead of shillings. This fault was put into a copy of the real data as a test.',q:'The report is due at 6. What now?',
+ o:[{t:'Stop. Build nothing new and record which check failed.',v:'safe',load:'held',h:'The last good report stays up',
+     w:'The run ends with "fact_price grain unique", the name of the check that failed. You know where to look.'},
+    {t:'Publish on time and write a warning in the log.',v:'bad',load:'somered',h:'Sorghum in Garissa is "up 6,628%"',
+     w:'Fifteen food prices are flagged as rising fast. The true number is four. The reader sees the table. Nobody sees the log.',
+     bars:[['Prices flagged, true','4',26.7,'ok'],['Prices flagged, published','15',100,'bad']]},
+    {t:'Remove the duplicates automatically and carry on.',v:'cost',load:'mixed',h:'It works only if you keep the right copy',
+     w:'Keep the first copy and the report is right. Keep the second and all 24 checks pass, with 15 false alarms. The computer cannot know which copy is true.',
+     bars:[['Flagged, first copy kept','4',26.7,'ok'],['Flagged, second copy kept','15',100,'bad']]}],
+ code:`if failed:
+    raise QualityGateError("integrity checks failed: "
+                           + "; ".join(c["check"] for c in failed))
+n = build_risk_table(con)`,file:'src/foodrisk/pipeline.py',
+ cost:'One bad month blocks every county, including the healthy ones. The gate also has a gap: if the month had arrived once, only in cents, all 24 checks would pass. A check on sudden price jumps is the next thing to add.',
+ flip:'For a live feed where one bad row should not stop the rest, set the bad row aside and carry on. The stream at the next stop does that.'},
+
+{stop:'Stream',time:'3 am',proj:FOOD,h:'The program dies halfway through a batch',
+ b:'Price reports arrive as messages, read 100 at a time. These 200 are simulated and 188 of them are valid. The program crashes during the second batch, then restarts.',q:'What order should it work in?',
+ o:[{t:'Save the batch, then mark it as read.',v:'bad',load:'double',h:'Nothing is lost, and 94 reports are saved twice',
+     w:'The order is right. But the second batch was saved just before the crash, so it arrives again and nothing recognises it.',
+     bars:[['Valid reports','188',66.7,'ok'],['Saved','282',100,'bad']]},
+    {t:'Save each report under its own ID, then mark the batch as read.',v:'safe',load:'ok',h:'Each report is saved exactly once',
+     w:'The batch arrives again, and the database already knows those IDs, so they are skipped.',
+     bars:[['Valid reports','188',66.7,'ok'],['Saved','188',66.7,'ok']]},
+    {t:'Mark the batch as read, then save it.',v:'bad',load:'lost',h:'94 reports are gone and nothing says so',
+     w:'After the restart, the queue believes the second batch is finished. It will never send it again.',
+     bars:[['Valid reports','188',66.7,'ok'],['Saved','94',33.3,'bad']]}],
+ code:`fresh = good[~good["event_id"].isin(existing)]
+...
+queue.commit(new_offset)  # only after the data is safely stored`,file:'src/foodrisk/stream/consumer.py',
+ cost:'Every batch is compared with all the IDs already saved, which gets slower as the table grows. The list of rejected reports has no such ID yet, so after the crash 6 of the 12 broken ones were listed twice. The queue is a file on disk with one reader, not Kafka.',
+ flip:'For a counter on a screen, where losing a few messages is harmless, marking first is simpler and faster.'},
+
+{stop:'Store',time:'4 am',proj:FOOD,h:'Where should all of this live?',
+ b:'One person builds it, once a week. The finished database is 16 MB with about 535,000 rows. A full rebuild took one second in the test for this game.',q:'Pick the database.',
+ o:[{t:'DuckDB: a database in a single file.',v:'safe',load:'ok',h:'No server, no login, and the SQL can move later',
+     w:'It suits one person and a small dataset, and it can read files straight from cloud storage when the project moves there.'},
+    {t:'BigQuery or Redshift: a warehouse in the cloud.',v:'cost',load:'ok',h:'It works, and you now have an account, keys and a bill to watch',
+     w:'Cloud warehouses are built for data far larger than this. At 16 MB you pay in setup and get little back.'},
+    {t:'PostgreSQL: a database server that many programs can write to.',v:'cost',load:'ok',h:'It works, and you now look after a server',
+     w:'Someone has to install it, update it, back it up and manage its logins, for one writer once a week. It is a good choice for a different problem.'}],
+ code:`One analyst, data under a few GB, no server to run, reads S3 directly,
+SQL is portable. Rejected: Postgres (a server to operate for no gain at
+this size), BigQuery or Redshift (cost and setup).`,file:'docs/adr/0001-duckdb-warehouse.md',
+ cost:'Only one program can write at a time. A second one gets "Could not set lock on file".',
+ flip:'When several programs must write at once, move to PostgreSQL. When the data no longer fits one machine, move to a cloud warehouse.'},
+
+{stop:'Deliver',time:'5 am',proj:TRUCK,h:'A fleet owner wants a matching algorithm',
+ b:'33 trucks in Kampala empty pit latrines and drive the waste to a treatment plant. Half of the distance between jobs is driven empty. The owner asks for software that finds return loads.',q:'What do you build?',
+ o:[{t:'The algorithm: match each empty truck with a load going back.',v:'bad',load:'empty',h:'Clever software that saves nothing',
+     w:'A sludge truck cannot carry anything else back. The empty trip is part of the job, so there is no load to match.',
+     bars:[['Km driven','75,600',100,'ok'],['Km saved','0',0,'bad']]},
+    {t:'First, exact road distances for every trip.',v:'cost',load:'ok',h:'Better numbers, before you know what matters',
+     w:'Straight-line distance with an allowance for bends is enough to compare two plants. Buy exact distances before you promise the owner a saving.'},
+    {t:'First, a check of which plant each load went to.',v:'safe',load:'ok',h:'About 9,300 km could be saved with no new software',
+     w:'1,764 loads, 32% of them, went to the farther of the two plants. Sending each one to the nearer plant would cut about 12% of all driving.',
+     bars:[['Km driven','75,600',100,'ok'],['Km that could be saved','9,300',12.3,'ok']]}],
+ code:`Sludge trucks cannot carry a return load, so here the lever is shorter
+empty legs (which job next, which plant), not backhaul cargo.`,file:'src/backhaul/fleet.py',
+ cost:'The saving is an estimate. Distances are straight lines times 1.35, one plant\'s position is approximate, and drivers may have had good reasons, such as queues or fees.',
+ flip:'For lorries carrying general cargo between cities, a return load can exist, and matching becomes worth building.'}];
+
+const V={safe:'Holds up',cost:'Works, at a price',bad:'Fails quietly'},C={ok:'var(--ok)',bad:'var(--red)',cost:'var(--yel)'};
+const $=i=>document.getElementById(i),KEY='night-run-1';
+let st={at:0,first:[],now:null};
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
+
+// the lorry and the road
+const SKY=[['#0a2a33','#16504e'],['#092630','#134a4a'],['#082129','#103f42'],['#071c24','#0e383c'],['#081f27','#134345'],['#0d2f38','#2a5f5a'],['#1b4a54','#8a7a5e'],['#2f6f7a','#f0a36a'],['#4d9db0','#ffd08a']];
+function crates(kind){
+ const out=[],W=46,H=38,put=(x,y,o={})=>out.push({x,y,...o}),grid=(n,fn)=>{for(let i=0;i<n;i++)fn(i,440+(i%6)*(W+3),(i/6|0))};
+ const base=259,Y=r=>base-(r+1)*(H+2);
+ if(kind==='empty')return'';
+ const rows=kind==='triple'?6:kind==='double'?4:2;
+ const h=rows>2?(rows===6?21:29):H;
+ grid(rows*6,(i,x,r)=>{
+  let c='#ffc629',e='',y=rows>2?base-(r+1)*(h+2):Y(r);
+  if(rows>2&&r>1)c='#ff6a4d';
+  if(kind==='red')c='#ff6a4d'; if(kind==='somered'&&i%3===1)c='#ff6a4d';
+  if(kind==='mixed'&&i%4===2)c='#b98f2a';
+  if(kind==='hollow')e='o'; if(kind==='guess'&&r)e='o'; if((kind==='wait'||kind==='third')&&r)return; if(kind==='third'&&i%6>3)return;
+  if(kind==='lost'&&i%2){x=446+i*30;y=336+(i%4)*3;c='#ff6a4d'}
+  put(x,y,{c,e,h});
+ });
+ return out.map((k,i)=>`<g class="crate" style="animation-delay:${i*18}ms"><rect x="${k.x}" y="${k.y}" width="${W}" height="${k.h}" rx="3" fill="${k.e?'none':k.c}" stroke="${k.e?'#ffc629':'#00000055'}" stroke-width="2" ${k.e?'stroke-dasharray="6 5"':''}/>${k.e?'':`<path d="M${k.x+W-12} ${k.y+1}h11v${k.h-2}h-11z" fill="#00000028"/><path d="M${k.x+5} ${k.y+k.h/2}h${W-22}" stroke="#00000045" stroke-width="3"/>`}</g>`).join('');
+}
+function scene(kind,fresh){
+ const i=Math.min(st.at,8),[a,b]=SKY[i],s=S[i]||{stop:'Reader',time:'6 am'},dawn=i>5;
+ const stars=dawn?'':Array.from({length:46},(_,n)=>`<circle cx="${(n*197)%1200}" cy="${(n*83)%190}" r="${n%5?1.3:2.2}" fill="#fff" opacity="${.35+(n%4)*.15}"/>`).join('');
+ const tree=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})" fill="#06201d"><path d="M-5 0C-3-40-14-62-34-82l6-3C-12-68-3-60 0-48 4-66 16-78 34-90l5 4C18-70 8-50 7 0z"/><path d="M-92-84C-80-112-40-108-28-116-6-132 30-128 44-114 72-114 90-98 92-86 60-92 30-84 0-90-34-82-62-90-92-84z"/></g>`;
+ const held=kind==='held';$('scene').setAttribute('viewBox',innerWidth<700?'404 60 620 340':'0 40 1200 340');
+ $('scene').innerHTML=`<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><linearGradient id="m" x2="0" y2="1"><stop stop-color="#e8452f"/><stop offset="1" stop-color="#b92f1f"/></linearGradient></defs>
+ <rect width="1200" height="400" fill="url(#g)"/>${stars}
+ ${dawn?`<circle cx="215" cy="${260-(i-6)*50}" r="${i>7?46:40}" fill="#ffe2a0"/>`:'<circle cx="215" cy="134" r="30" fill="#eef4e6"/><circle cx="203" cy="128" r="28" fill="'+a+'"/>'}
+ <path d="M0 250C120 190 200 232 320 196 420 166 470 214 600 190 720 168 800 206 920 172 1040 140 1110 196 1200 176V400H0z" fill="#12433f"/>
+ <path d="M0 282C160 236 280 276 430 250 600 222 740 278 900 246 1020 222 1120 256 1200 240V400H0z" fill="#0c332f"/>
+ ${tree(330,290,.95)}${tree(1100,292,1.25)}${tree(60,288,1.1)}
+ <path d="M0 290H1200V400H0z" fill="#7d4a2c"/><path d="M0 296H1200V372H0z" fill="#2b2f2e"/><path d="M0 334H1200" stroke="#d9d3bd" stroke-width="4" stroke-dasharray="46 34"/>
+ <g transform="translate(6 0)"><path d="M903 170h10v126h-10z" fill="#d6dfd9"/><rect x="812" y="112" width="192" height="66" rx="4" fill="#0f5a45" stroke="#fff" stroke-width="3"/><text x="908" y="141" text-anchor="middle" fill="#fff" font-family="Bowlby One,Impact" font-size="23">${s.stop}</text><text x="908" y="166" text-anchor="middle" fill="#fff" font-family="Rubik,sans-serif" font-size="18">${s.time}</text></g>
+ <g class="${fresh?'lorry':''}"><ellipse cx="585" cy="331" rx="215" ry="10" fill="#0007"/>
+ ${dawn?'':'<path d="M806 282L1010 262V326L806 298z" fill="#ffe9a8" opacity=".28"/>'}
+ ${kind==='lost'?'':crates(kind)}
+ <path d="M428 259H738V292H428z" fill="#1c6b5c"/><path d="M428 259H738V266H428z" fill="#2f9a84"/><path d="M432 200v60M735 190v70" stroke="#2f9a84" stroke-width="6"/><text x="652" y="285" text-anchor="middle" fill="#ffc629" font-family="Bowlby One,Impact" font-size="17">SAFARI YA DATA</text>
+ <path d="M744 196h40c9 0 14 4 17 12l12 38v46H744z" fill="url(#m)"/><path d="M754 208h26c5 0 8 2 10 8l8 25H754z" fill="#bfe6e4"/><path d="M754 208h10l-6 33h-4z" fill="#fff8"/><path d="M744 262h69v7h-69z" fill="#ffc629"/><rect x="802" y="274" width="12" height="11" rx="2" fill="#fff3c2"/><path d="M744 292h74v10H428v-10z" fill="#161a19"/>
+ ${[474,524,776].map(x=>`<circle cx="${x}" cy="305" r="25" fill="#111"/><circle cx="${x}" cy="305" r="12" fill="#c9cfca"/><circle cx="${x}" cy="305" r="4" fill="#444"/>`).join('')}</g>
+ ${kind==='lost'?crates(kind):''}
+ ${held?'<path d="M838 232h12v80h-12z" fill="#d6dfd9"/><path d="M842 240H1040v14H842z" fill="#fff"/><path d="M870 240h30l-8 14h-30zM930 240h30l-8 14h-30zM990 240h30l-8 14h-30z" fill="#ff4d33"/>':''}`;
+}
+// the questions
+const reached=()=>st.first.filter(x=>x!=null).length;
+function route(){$('route').innerHTML=S.map((s,i)=>{const f=st.first[i],v=f!=null?s.o[f].v:'';
+ return`<li><button id="stop-${i}" data-go="${i}" class="${v} ${i===st.at?'now':''}" ${i>reached()?'disabled':''} ${i===st.at?'aria-current="step"':''} aria-label="Stop ${i+1}, ${s.stop}${v?', '+V[v]:''}"><i></i><span>${s.stop}</span></button></li>`}).join('')}
+function draw(fresh){
+ store();route();
+ if(st.at>7)return end(fresh);
+ const s=S[st.at],p=st.now==null?null:s.o[st.now];
+ scene(p?p.load:'ok',fresh);
+ $('main').innerHTML=`<div class="cols"><div><h2>${s.h}</h2><p class="where" style="margin-top:10px">${s.proj}</p><p class="brief">${s.b}</p></div>
+ <div><h3 id="q" style="margin-bottom:10px">${s.q}</h3><div id="opts" role="group" aria-labelledby="q">${s.o.map((o,i)=>`<button id="opt-${i}" data-pick="${i}" aria-pressed="${st.now===i}">${o.t}${p&&(st.now===i)?`<small class="t-${o.v}">${V[o.v]}</small>`:''}</button>`).join('')}</div></div></div>
+ ${p?`<section id="out" tabindex="-1" aria-live="polite"><div class="cols"><div><h2 class="t-${p.v}">${p.h}</h2><p>${p.w}</p>${(p.bars||[]).map(b=>`<div class="bar" style="--w:${b[2]}%;--c:${C[b[3]]}"><span>${b[0]}</span><b>${b[1]}</b></div>`).join('')}
+ <div class="row" style="margin-top:20px"><button class="go" id="next" data-next>${st.at<7?'Drive to the next stop':'Reach the reader'}</button><span class="src">Or pick another answer to see what it does.</span></div></div>
+ <div><h3>What the project does</h3><pre>${s.code.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</pre><p><code>${s.file}</code></p><h3>What that costs</h3><p>${s.cost}</p><h3>When the answer changes</h3><p>${s.flip}</p></div></div></section>`:''}`;
+}
+function end(fresh){
+ scene('ok',fresh);const n=v=>st.first.filter((f,i)=>S[i].o[f]?.v===v).length,b=n('bad');
+ $('main').innerHTML=`<h2>${b?`The report arrived at 6 am, with ${b} quiet ${b>1?'faults':'fault'} in it`:'The report arrived at 6 am, and it is right'}</h2>
+ <p class="brief" style="margin-top:12px">Your first answers: ${n('safe')} held up, ${n('cost')} worked at a price, ${b} failed quietly. ${b?'None of the quiet ones raised an error, which is why pipelines need checks.':'You caught the kind of fault that never raises an error.'}</p>
+ <ul class="end">${S.map((s,i)=>{const o=s.o[st.first[i]];return`<li><strong class="t-${o.v}">${V[o.v]}</strong><span><b>${s.stop}: ${s.h}</b>${o.t}</span><button class="plain" id="again-${i}" data-go="${i}" aria-label="Look at ${s.stop} again">Look again</button></li>`}).join('')}</ul>
+ <div class="cols"><div><h3>What these projects do not do yet</h3><p>The food price flags are simple rules and have not been tested against later months. The cloud version is written but has not been run on AWS. The message queue runs on one machine.</p></div><div><h3>Why this game exists</h3><p>Most of a data engineer's work is invisible when it goes well. This makes it visible: the choice, the number that changed, and what the choice costs.</p><button class="go" id="restart" data-restart>Drive again</button></div></div>`;
+}
+addEventListener('resize',()=>$('scene').setAttribute('viewBox',innerWidth<700?'404 60 620 340':'0 40 1200 340'));
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.pick!=null){st.now=+d.pick;st.first[st.at]??=st.now;draw();$('out').focus({preventScroll:true});$('out').scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+ else if('next' in d){st.at=reached()>7&&st.at<7&&st.back?8:st.at+1;st.back=false;st.now=st.first[st.at]??null;draw(true);scrollTo(0,0)}
+ else if(d.go!=null){st.back=st.at>7;st.at=+d.go;st.now=st.first[st.at]??null;draw(true);scrollTo(0,0)}
+ else if('restart' in d){st={at:0,first:[],now:null};draw(true);scrollTo(0,0)}});
+function start(){let x=null;try{x=JSON.parse(localStorage.getItem(KEY))}catch{}
+ if(x&&Array.isArray(x.first)&&x.at>=0&&x.at<=8&&x.first.every((f,i)=>f==null||S[i]?.o[f])&&(x.at<8||x.first.length===8))st=x;draw(true)}
+start();
+}</script></body></html>
